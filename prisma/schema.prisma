@@ -33,6 +33,9 @@ model Book {
   isDeleted     Boolean  @default(false)
   category      Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   loans         Loan[]
+
+  @@index([isDeleted, categoryId])
+  @@index([title])
 }
 
 model Loan {
