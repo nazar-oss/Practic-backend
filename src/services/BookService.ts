@@ -7,7 +7,6 @@ type BookWithCategory = Book & { category: Category };
 export class BookService implements IBookService {
   constructor(private readonly prisma: PrismaClient) {}
 
-  // Мапінг сутності БД (Entity) у вихідний DTO
   private toResponseDto(entity: BookWithCategory): BookResponseDto {
     return {
       id: entity.id,
@@ -20,8 +19,14 @@ export class BookService implements IBookService {
     };
   }
 
-  // READ (список із фільтрацією за categoryId та пошуком)
-  async getAllBooks(categoryId?: number, search?: string): Promise<BookResponseDto[]> {
+  async getAllBooks(
+    categoryId?: number,
+    search?: string,
+    page: number = 1,
+    limit: number = 20
+  ): Promise<BookResponseDto[]> {
+    const skip = (page - 1) * limit;
+
     const books = await this.prisma.book.findMany({
       where: {
         isDeleted: false,
@@ -35,14 +40,33 @@ export class BookService implements IBookService {
             }
           : {}),
       },
-      include: { category: true },
+      select: {
+        id: true,
+        title: true,
+        author: true,
+        isbn: true,
+        publishYear: true,
+        categoryId: true,
+        category: {
+          select: { name: true },
+        },
+      },
       orderBy: { id: 'asc' },
+      skip,
+      take: limit,
     });
 
-    return books.map((book) => this.toResponseDto(book));
+    return books.map((book) => ({
+      id: book.id,
+      title: book.title,
+      author: book.author,
+      isbn: book.isbn,
+      publishYear: book.publishYear,
+      categoryId: book.categoryId,
+      categoryName: book.category.name,
+    }));
   }
 
-  // READ (один об'єкт за ID з перевіркою на null)
   async getBookById(id: number): Promise<BookResponseDto> {
     const book = await this.prisma.book.findFirst({
       where: { id, isDeleted: false },
@@ -56,7 +80,6 @@ export class BookService implements IBookService {
     return this.toResponseDto(book);
   }
 
-  // CREATE
   async createBook(dto: CreateBookDto): Promise<BookResponseDto> {
     const category = await this.prisma.category.findUnique({
       where: { id: Number(dto.categoryId) },
@@ -81,7 +104,6 @@ export class BookService implements IBookService {
     return this.toResponseDto(created);
   }
 
-  // UPDATE
   async updateBook(id: number, dto: UpdateBookDto): Promise<BookResponseDto> {
     const existing = await this.prisma.book.findFirst({
       where: { id, isDeleted: false },
@@ -107,7 +129,6 @@ export class BookService implements IBookService {
     return this.toResponseDto(updated);
   }
 
-  // DELETE (логічне видалення — Soft Delete)
   async deleteBook(id: number): Promise<void> {
     const existing = await this.prisma.book.findFirst({
       where: { id, isDeleted: false },

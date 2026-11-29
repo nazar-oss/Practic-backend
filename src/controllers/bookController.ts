@@ -9,7 +9,10 @@ export class BookController {
     try {
       const categoryId = req.query.categoryId ? Number(req.query.categoryId) : undefined;
       const search = typeof req.query.search === 'string' ? req.query.search : undefined;
-      const books = await this.bookService.getAllBooks(categoryId, search);
+      const page = req.query.page ? Math.max(1, Number(req.query.page)) : 1;
+      const limit = req.query.limit ? Math.min(100, Math.max(1, Number(req.query.limit))) : 20;
+
+      const books = await this.bookService.getAllBooks(categoryId, search, page, limit);
       res.status(200).json(books);
     } catch {
       res.status(500).json({ error: 'Помилка отримання списку книг.' });
