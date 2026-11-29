@@ -18,10 +18,20 @@ const PORT = process.env.PORT || 5000;
 
 app.use(cors());
 app.use(express.json());
+app.use((req, res, next) => {
+  const start = performance.now();
+  res.on('finish', () => {
+    const duration = (performance.now() - start).toFixed(2);
+    console.log(`[PERF] ${req.method} ${req.originalUrl} -> ${duration} мс`);
+  });
+  next();
+});
 
 connectDB();
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  log: ['query'],
+});
 const bookService = new BookService(prisma);
 const bookController = new BookController(bookService);
 const loanService = new LoanService(prisma);
