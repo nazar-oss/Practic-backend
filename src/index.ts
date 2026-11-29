@@ -1,3 +1,4 @@
+import compression from 'compression';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -18,6 +19,7 @@ const PORT = process.env.PORT || 5000;
 
 app.use(cors());
 app.use(express.json());
+app.use(compression());
 app.use((req, res, next) => {
   const start = performance.now();
   res.on('finish', () => {
@@ -29,9 +31,7 @@ app.use((req, res, next) => {
 
 connectDB();
 
-const prisma = new PrismaClient({
-  log: ['query'],
-});
+const prisma = new PrismaClient();
 const bookService = new BookService(prisma);
 const bookController = new BookController(bookService);
 const loanService = new LoanService(prisma);
@@ -47,10 +47,12 @@ const swaggerDocument = {
   paths: {
     '/api/books': {
       get: {
-        summary: 'Отримати список книг (з фільтрацією)',
+        summary: 'Отримати список книг (з пагінацією та фільтрацією)',
         parameters: [
           { name: 'categoryId', in: 'query', schema: { type: 'integer' }, description: 'ID категорії' },
           { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Пошук за назвою або автором' },
+          { name: 'page', in: 'query', schema: { type: 'integer', default: 1 }, description: 'Номер сторінки' },
+          { name: 'limit', in: 'query', schema: { type: 'integer', default: 20 }, description: 'Кількість записів на сторінку' },
         ],
         responses: { '200': { description: 'Масив BookResponseDto' } },
       },
@@ -138,11 +140,31 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 app.use('/api/books', createBookRoutes(bookController));
 app.use('/api/loans', createLoanRoutes(loanController));
 
+let categoriesCache: { data: unknown[]; expiresAt: number } | null = null;
+const CATEGORIES_CACHE_TTL_MS = 60_000;
+
+export const invalidateCategoriesCache = () => {
+  categoriesCache = null;
+};
+
 app.get('/api/categories', async (_req, res) => {
   try {
+    if (categoriesCache && Date.now() < categoriesCache.expiresAt) {
+      res.setHeader('X-Cache', 'HIT');
+      res.status(200).json(categoriesCache.data);
+      return;
+    }
+
     const categories = await prisma.category.findMany({
       orderBy: { id: 'asc' },
     });
+
+    categoriesCache = {
+      data: categories,
+      expiresAt: Date.now() + CATEGORIES_CACHE_TTL_MS,
+    };
+
+    res.setHeader('X-Cache', 'MISS');
     res.status(200).json(categories);
   } catch {
     res.status(500).json({ error: 'Помилка отримання категорій.' });
