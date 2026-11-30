@@ -1,10 +1,11 @@
-// src/routes/loanRoutes.ts
 import { Router } from 'express';
 import { LoanController } from '../controllers/loanController';
+import { authMiddleware } from '../middlewares/authMiddleware';
 
 export const createLoanRoutes = (loanController: LoanController): Router => {
   const router = Router();
-  router.post('/', loanController.borrowBook);
-  router.patch('/:id/return', loanController.returnBook);
+  router.get('/my', authMiddleware, loanController.getMyLoans);
+  router.post('/', authMiddleware, loanController.borrowBook);
+  router.patch('/:id/return', authMiddleware, loanController.returnBook);
   return router;
 };

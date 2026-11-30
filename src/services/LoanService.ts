@@ -9,11 +9,11 @@ export class LoanService implements ILoanService {
   async borrowBook(userId: number, bookId: number): Promise<Loan> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
-      throw new Error('Користувача з таким ідентифікатором не знайдено.');
+      throw new Error('Користувача не знайдено.');
     }
 
     const book = await this.prisma.book.findUnique({ where: { id: bookId } });
-    if (!book) {
+    if (!book || book.isDeleted) {
       throw new Error('Книгу не знайдено в базі даних бібліотеки.');
     }
 
@@ -33,13 +33,21 @@ export class LoanService implements ILoanService {
 
     return this.prisma.loan.create({
       data: { userId, bookId },
+      include: {
+        book: {
+          include: { category: true },
+        },
+      },
     });
   }
 
-  async returnBook(loanId: number): Promise<Loan> {
+  async returnBook(loanId: number, userId: number): Promise<Loan> {
     const loan = await this.prisma.loan.findUnique({ where: { id: loanId } });
     if (!loan) {
       throw new Error('Запис про видачу книги не знайдено.');
+    }
+    if (loan.userId !== userId) {
+      throw new Error('Ви не можете повернути книгу іншого користувача.');
     }
     if (loan.returnedAt !== null) {
       throw new Error('Цю книгу вже було повернуто раніше.');
@@ -48,6 +56,21 @@ export class LoanService implements ILoanService {
     return this.prisma.loan.update({
       where: { id: loanId },
       data: { returnedAt: new Date() },
+    });
+  }
+
+  async getUserLoans(userId: number): Promise<Loan[]> {
+    return this.prisma.loan.findMany({
+      where: {
+        userId,
+        returnedAt: null,
+      },
+      include: {
+        book: {
+          include: { category: true },
+        },
+      },
+      orderBy: { borrowedAt: 'desc' },
     });
   }
 }

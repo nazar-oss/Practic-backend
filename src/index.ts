@@ -11,6 +11,9 @@ import { createBookRoutes } from './routes/bookRoutes';
 import { LoanService } from './services/LoanService';
 import { LoanController } from './controllers/loanController';
 import { createLoanRoutes } from './routes/loanRoutes';
+import { AuthService } from './services/AuthService';
+import { AuthController } from './controllers/authController';
+import { createAuthRoutes } from './routes/authRoutes';
 
 dotenv.config();
 
@@ -34,6 +37,8 @@ connectDB();
 const prisma = new PrismaClient();
 const bookService = new BookService(prisma);
 const bookController = new BookController(bookService);
+const authService = new AuthService(prisma);
+const authController = new AuthController(authService);
 const loanService = new LoanService(prisma);
 const loanController = new LoanController(loanService);
 
@@ -139,6 +144,7 @@ seedCategories();
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 app.use('/api/books', createBookRoutes(bookController));
 app.use('/api/loans', createLoanRoutes(loanController));
+app.use('/api/auth', createAuthRoutes(authController));
 
 let categoriesCache: { data: unknown[]; expiresAt: number } | null = null;
 const CATEGORIES_CACHE_TTL_MS = 60_000;

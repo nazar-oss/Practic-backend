@@ -1,17 +1,22 @@
-// src/controllers/loanController.ts
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { ILoanService } from '../services/ILoanService';
+import { AuthRequest } from '../middlewares/authMiddleware';
 
 export class LoanController {
   constructor(private readonly loanService: ILoanService) {}
 
-  borrowBook = async (req: Request, res: Response): Promise<void> => {
+  borrowBook = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-      const userId = Number(req.body.userId);
+      const userId = req.user?.userId;
       const bookId = Number(req.body.bookId);
 
-      if (!userId || !bookId) {
-        res.status(400).json({ error: 'Необхідно вказати коректні userId та bookId.' });
+      if (!userId) {
+        res.status(401).json({ error: 'Необхідна авторизація.' });
+        return;
+      }
+
+      if (!bookId) {
+        res.status(400).json({ error: 'Необхідно вказати коректний bookId.' });
         return;
       }
 
@@ -23,14 +28,38 @@ export class LoanController {
     }
   };
 
-  returnBook = async (req: Request, res: Response): Promise<void> => {
+  returnBook = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
+      const userId = req.user?.userId;
       const loanId = Number(req.params.id);
-      const loan = await this.loanService.returnBook(loanId);
+
+      if (!userId) {
+        res.status(401).json({ error: 'Необхідна авторизація.' });
+        return;
+      }
+
+      const loan = await this.loanService.returnBook(loanId, userId);
       res.status(200).json(loan);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Помилка повернення книги.';
       res.status(400).json({ error: message });
+    }
+  };
+
+  getMyLoans = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.userId;
+
+      if (!userId) {
+        res.status(401).json({ error: 'Необхідна авторизація.' });
+        return;
+      }
+
+      const loans = await this.loanService.getUserLoans(userId);
+      res.status(200).json(loans);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Помилка отримання полиці.';
+      res.status(500).json({ error: message });
     }
   };
 }
