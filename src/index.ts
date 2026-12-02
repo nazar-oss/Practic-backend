@@ -45,9 +45,9 @@ const loanController = new LoanController(loanService);
 const swaggerDocument = {
   openapi: '3.0.0',
   info: {
-    title: 'Книгосвіт API — Самостійна робота 5.5',
+    title: 'eКнигосвіт API — Система управління електронною бібліотекою',
     version: '1.0.0',
-    description: 'CRUD API електронної бібліотеки (Prisma + PostgreSQL + DTO + Async/Await)',
+    description: 'REST API електронної бібліотеки та каталогу книг (Node.js + Express + Prisma + PostgreSQL)',
   },
   paths: {
     '/api/books': {
