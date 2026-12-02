@@ -50,7 +50,7 @@ export class AuthService {
   }
 
   private buildAuthResponse(user: { id: number; email: string; fullName: string; role: string }): AuthResponse {
-    const secret = process.env.JWT_SECRET || 'eknygosvit_super_secret_key_2026';
+    const secret = process.env.JWT_SECRET as string;
     const token = jwt.sign(
       { userId: user.id, email: user.email, role: user.role },
       secret,

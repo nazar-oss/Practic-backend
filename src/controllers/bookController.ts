@@ -36,7 +36,6 @@ export class BookController {
   createBook = async (req: Request, res: Response): Promise<void> => {
     try {
       const dto: CreateBookDto = req.body;
-      console.log('Отримано дані з форми додавання книги:', dto);
 
       if (!dto.title || !dto.author || !dto.isbn || !dto.categoryId) {
         res.status(400).json({ error: 'Поля title, author, isbn та categoryId є обов’язковими.' });
